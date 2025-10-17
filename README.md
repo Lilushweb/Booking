@@ -7,19 +7,48 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
-## About Laravel
+## Booking app (Laravel + Vue Inertia)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+### DB schema
+- services: `id`, `name`, timestamps
+- service_variants: `id`, `service_id` (FK), `name`, `duration_minutes`, timestamps
+- service_schedules: `id`, `service_variant_id` (FK), `weekday` (1=Mon..6=Sat), `start_time`, `end_time`, timestamps
+- bookings: `id`, `service_variant_id` (FK), `customer_name`, `customer_phone`, `date`, `start_time`, `end_time`, timestamps
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Relations:
+- `Service hasMany ServiceVariant`
+- `ServiceVariant belongsTo Service, hasMany ServiceSchedule, hasMany Booking`
+- `ServiceSchedule belongsTo ServiceVariant`
+- `Booking belongsTo ServiceVariant`
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Availability rules
+- Working window per variant: Mon–Sat 10:00–20:00 (Europe/Moscow). Sunday disabled.
+- Slot length: `duration_minutes` of variant + 30 minutes.
+- Slot is available if it fits into working window and does not overlap any existing booking for the same variant/date.
+
+### Race condition handling
+Bookings are created inside a DB transaction with row-level locks:
+1. Begin transaction.
+2. Load existing bookings for the variant and date with `lockForUpdate()`.
+3. Check overlap with requested interval.
+4. If no overlap, insert the booking and commit; otherwise return 409.
+
+### Seeded data
+- Services: «Поездка на квадроцикле» (variants 30, 60), «Тур на эндуро» (variants 60, 120)
+- Pre-occupied slots per spec for October 16–17 of current year (Moscow time)
+
+### Endpoints
+- `GET /` Inertia page to choose service/variant, pick a day in current week, and see slots.
+- `GET /api/week?date=YYYY-MM-DD` returns current week days (Mon..Sun); Sunday marked disabled.
+- `GET /api/variants/{variant}/slots?date=YYYY-MM-DD` returns available times for given day.
+- `POST /api/variants/{variant}/book` with JSON `{date,time,customer_name,customer_phone}` creates booking if available.
+
+### Local run
+1. `cp .env.example .env` and set `APP_TIMEZONE=Europe/Moscow` if missing.
+2. `php artisan key:generate`
+3. `php artisan migrate --seed`
+4. `npm install --legacy-peer-deps && npm run dev` (or `npm run build`)
+5. Open app at `/`.
 
 ## Learning Laravel
 
