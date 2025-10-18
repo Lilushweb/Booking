@@ -4,7 +4,7 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use App\Http\Controllers\Controller as BookingController;
+use App\Http\Controllers\BookingController;
 
 Route::get('/', [BookingController::class, 'index'])->name('home');
 Route::get('/api/week', [BookingController::class, 'week']);
